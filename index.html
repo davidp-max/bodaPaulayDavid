@@ -1129,6 +1129,9 @@
     // =========================================================================
     // MOTOR DE AUDIO HÍBRIDO (PRIORIZA ./musica.mp3 EN MÓVIL + FALLBACK ORQUESTAL)
     // =========================================================================
+       // =========================================================================
+    // MOTOR DE AUDIO HÍBRIDO (AUTO-STOP A LOS 30 SEGUNDOS)
+    // =========================================================================
     class WeddingMusicController {
       constructor() {
         this.mp3 = document.getElementById("wedding-mp3-player");
@@ -1138,6 +1141,8 @@
         this.isPlaying = false;
         this.userMuted = false;
         this.timer = null;
+        this.autoStopTimer = null; // Temporizador de parada automática
+        this.autoStopMs = 30000;   // 30 segundos (30000 ms)
         this.step = 0;
         this.melody = [
           { f: 293.66, d: 1.6, bass: 146.83, chord: [220.00, 293.66, 369.99] },
@@ -1159,6 +1164,22 @@
             }
           });
         }
+      }
+
+      clearAutoStop() {
+        if (this.autoStopTimer) {
+          clearTimeout(this.autoStopTimer);
+          this.autoStopTimer = null;
+        }
+      }
+
+      scheduleAutoStop() {
+        this.clearAutoStop();
+        this.autoStopTimer = setTimeout(() => {
+          if (this.isPlaying) {
+            this.stop(false); // Detiene la música y actualiza el botón a "Música"
+          }
+        }, this.autoStopMs);
       }
 
       startSynth() {
@@ -1211,6 +1232,9 @@
         this.isPlaying = true;
         updateMusicUI(true);
 
+        // Programa la parada automática a los 30 segundos
+        this.scheduleAutoStop();
+
         if (this.useMp3 && this.mp3) {
           const playPromise = this.mp3.play();
           if (playPromise !== undefined) {
@@ -1225,6 +1249,7 @@
       }
 
       stop(byUser = false) {
+        this.clearAutoStop();
         if (byUser) this.userMuted = true;
         this.isPlaying = false;
         if (this.mp3) {
@@ -1245,6 +1270,7 @@
         }
       }
     }
+
 
     const musicEngine = new WeddingMusicController();
 
